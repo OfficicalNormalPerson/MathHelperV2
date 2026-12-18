@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scientific Calculator</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: Arial, sans-serif;
+            background: #111216;
+            color: #f2f2f3;
+            overflow-x: hidden;
+        }
+
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0 28px;
+            background: #17181d;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .search-wrap {
+            position: relative;
+            width: min(560px, 70vw);
+        }
+
+        #searchInput {
+            width: 100%;
+            height: 40px;
+            padding: 0 16px 0 42px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 9px;
+            outline: none;
+            background: #22242b;
+            color: white;
+            font-size: 15px;
+            transition: .15s ease;
+        }
+
+        #searchInput::placeholder {
+            color: #8b8e98;
+        }
+
+        #searchInput:focus {
+            background: #262830;
+            border-color: rgba(255,255,255,0.18);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #9699a3;
+            border-radius: 50%;
+            transform: translateY(-55%);
+            pointer-events: none;
+        }
+
+        .search-icon::after {
+            content: "";
+            position: absolute;
+            width: 6px;
+            height: 2px;
+            background: #9699a3;
+            right: -5px;
+            bottom: -2px;
+            transform: rotate(45deg);
+            border-radius: 2px;
+        }
+
+        .nm {
+            position: absolute;
+            right: 20px;
+            color: rgba(255,255,255,0.18);
+            font-size: 13px;
+            font-weight: 600;
+            user-select: none;
+            pointer-events: none;
+        }
+
+        .page {
+            width: 100%;
+            padding: 28px 28px 60px;
+        }
+
+        .content {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .section {
+            margin-bottom: 34px;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+
+        .section-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: -.3px;
+        }
+
+        .section-count {
+            color: #8d909a;
+            font-size: 13px;
+        }
+
+        .game-row {
+            display: flex;
+            gap: 14px;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 2px 2px 10px;
+            scrollbar-width: thin;
+            scrollbar-color: #383b44 transparent;
+        }
+
+        .game-row::-webkit-scrollbar {
+            height: 6px;
+        }
+
+        .game-row::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .game-row::-webkit-scrollbar-thumb {
+            background: #383b44;
+            border-radius: 10px;
+        }
+
+        .game-card {
+            position: relative;
+            flex: 0 0 190px;
+            width: 190px;
+            cursor: pointer;
+            border-radius: 14px;
+            transition: transform .18s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .game-card:active {
+            transform: translateY(-1px) scale(.98);
+        }
+
+        .game-card:hover .game-image {
+            border-color: rgba(255,255,255,.20);
+            box-shadow:
+                0 10px 24px rgba(0,0,0,.28),
+                0 0 0 1px rgba(255,255,255,.04);
+        }
+
+        .game-image {
+            width: 190px;
+            height: 108px;
+            border-radius: 14px;
+            background:
+                linear-gradient(145deg, #292c35, #1b1d23);
+            border: 1px solid rgba(255,255,255,.09);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+            transition:
+                border-color .18s ease,
+                box-shadow .18s ease,
+                transform .18s ease;
+            overflow: hidden;
+            box-shadow: 0 5px 14px rgba(0,0,0,.18);
+        }
+
+        .game-image span {
+            color: #e1e3e7;
+            font-size: 16px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.15;
+        }
+
+        .favorite-button {
+            position: absolute;
+            top: 7px;
+            right: 7px;
+            width: 29px;
+            height: 29px;
+            border: 0;
+            border-radius: 50%;
+            background: rgba(12,13,16,.76);
+            color: #d5d7dc;
+            font-size: 18px;
+            line-height: 29px;
+            text-align: center;
+            cursor: pointer;
+            z-index: 2;
+            padding: 0;
+        }
+
+        .favorite-button:hover {
+            background: rgba(12,13,16,.96);
+            color: #f4c542;
+            transform: scale(1.10);
+        }
+
+        /* The favorite button reacts when the GAME TILE is hovered too. */
+        .game-card:hover .favorite-button {
+            background: rgba(12,13,16,.94);
+            color: #ffffff;
+            transform: scale(1.08);
+        }
+
+        /* A saved favorite stays yellow while hovering the game tile. */
+        .game-card:hover .favorite-button.active {
+            color: #f4c542;
+        }
+
+        .favorite-button.active {
+            color: #f4c542;
+        }
+
+        #all-games {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 22px 14px;
+        }
+
+        .empty-message {
+            color: #737680;
+            font-size: 14px;
+            padding: 10px 2px;
+        }
+
+        /*
+            A favorite/recent game can remain saved even if its category
+            is currently empty. Keep the tile visible, but don't pretend
+            it can be opened until the game exists again.
+        */
+        .saved-game {
+            cursor: default;
+        }
+
+        .saved-game .game-image {
+            opacity: .72;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* games.js uses this container to generate the original buttons.
+           It stays functional but is kept out of the visual layout. */
+        #sections-container {
+            position: absolute;
+            left: -100000px;
+            top: 0;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        @media (max-width: 700px) {
+            .topbar {
+                padding: 0 12px;
+            }
+
+            .search-wrap {
+                width: 100%;
+            }
+
+            .nm {
+                display: none;
+            }
+
+            .page {
+                padding: 22px 14px 45px;
+            }
+
+            .game-card,
+            .game-image {
+                width: 165px;
+            }
+
+            .game-card {
+                flex-basis: 165px;
+            }
+
+            .game-image {
+                height: 94px;
+            }
+
+            #all-games {
+                grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="search-wrap">
+            <span class="search-icon"></span>
+            <input
+                id="searchInput"
+                type="text"
+                placeholder="Search files..."
+                autocomplete="off"
+            >
+        </div>
+
+        <div class="nm">NM</div>
+    </header>
+
+    <main class="page">
+        <div class="content">
+<section id="favoriteSection" class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Favorites</h2>
+                    <span id="favoriteCount" class="section-count"></span>
+                </div>
+                <div id="favoriteGames" class="game-row"></div>
+            </section>
+
+<section id="recentSection" class="section">
+                <div class="section-header">
+                    <h2 class="section-title">Recently Played</h2>
+                    <span id="recentCount" class="section-count"></span>
+                </div>
+                <div id="recentGames" class="game-row"></div>
+            </section>
+
+
+            <section id="all-games-section" class="section">
+                <div class="section-header">
+                    <h2 class="section-title">All Games</h2>
+                    <span id="gameCount" class="section-count">0 games</span>
+                </div>
+                <div id="all-games"></div>
+            </section>
+
+            <div id="sections-container"></div>
+
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/searchbut.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/bubbls/ugs-singlefile@main/games.js"></script>
+
+    <script>
+        const FAVORITES_KEY = "ugs_favorites";
+        const RECENT_KEY = "ugs_recent";
+        const MAX_RECENT = 10;
+
+        let games = new Map();
+        let searchText = "";
+
+        function cleanName(name) {
+            return String(name || "")
+                .replace(/^cl\s*/i, "")
+                .replace(/^[,\s]+|[,\s]+$/g, "")
+                .trim();
+        }
+
+        function getStored(key) {
+            try {
+                const value = JSON.parse(localStorage.getItem(key));
+                return Array.isArray(value) ? value : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function setStored(key, value) {
+            localStorage.setItem(key, JSON.stringify(value));
+        }
+
+        function getFavorites() {
+            return getStored(FAVORITES_KEY);
+        }
+
+        function getRecent() {
+            return getStored(RECENT_KEY);
+        }
+
+        function isFavorite(name) {
+            return getFavorites().includes(name);
+        }
+
+        function toggleFavorite(name, event) {
+            event.stopPropagation();
+
+            let favorites = getFavorites();
+
+            if (favorites.includes(name)) {
+                favorites = favorites.filter(game => game !== name);
+            } else {
+                favorites.push(name);
+            }
+
+            setStored(FAVORITES_KEY, favorites);
+            renderAll();
+        }
+
+        function addRecent(name) {
+            let recent = getRecent();
+
+            recent = recent.filter(game => game !== name);
+            recent.unshift(name);
+            recent = recent.slice(0, MAX_RECENT);
+
+            setStored(RECENT_KEY, recent);
+            renderAll();
+        }
+
+        function playGame(name) {
+            const game = games.get(name);
+
+            if (!game) {
+                return;
+            }
+
+            addRecent(name);
+            game.button.click();
+        }
+
+        function createCard(name) {
+            const card = document.createElement("div");
+            card.className = "game-card";
+
+            const gameExists = games.has(name);
+
+            if (!gameExists) {
+                card.classList.add("saved-game");
+            }
+
+            const image = document.createElement("div");
+            image.className = "game-image";
+
+            const imageText = document.createElement("span");
+            imageText.textContent = name;
+            image.appendChild(imageText);
+
+            const favorite = document.createElement("button");
+            favorite.className = "favorite-button";
+            favorite.type = "button";
+            favorite.textContent = isFavorite(name) ? "★" : "☆";
+
+            if (isFavorite(name)) {
+                favorite.classList.add("active");
+            }
+
+            favorite.title = isFavorite(name)
+                ? "Remove from favorites"
+                : "Add to favorites";
+
+            favorite.addEventListener("click", event => {
+                toggleFavorite(name, event);
+            });
+
+            card.appendChild(image);
+            card.appendChild(favorite);
+
+            if (gameExists) {
+                card.addEventListener("click", () => playGame(name));
+            }
+
+            return card;
+        }
+
+        function renderRow(container, names) {
+            container.innerHTML = "";
+
+            names.forEach(name => {
+                container.appendChild(createCard(name));
+            });
+        }
+
+        function renderAll() {
+            const allGames = [...games.keys()]
+                .filter(name =>
+                    name.toLowerCase().includes(searchText.toLowerCase())
+                );
+
+            /*
+                Favorites and Recently Played are stored independently
+                from the current category list. Keep them visible even
+                when categories currently contain zero loaded games.
+            */
+            const favorites = getFavorites();
+            const recent = getRecent();
+
+            const recentVisible = searchText
+                ? recent.filter(name =>
+                    name.toLowerCase().includes(searchText.toLowerCase())
+                )
+                : recent;
+
+            const favoritesVisible = searchText
+                ? favorites.filter(name =>
+                    name.toLowerCase().includes(searchText.toLowerCase())
+                )
+                : favorites;
+
+            document.getElementById("all-games").innerHTML = "";
+
+            allGames.forEach(name => {
+                document.getElementById("all-games")
+                    .appendChild(createCard(name));
+            });
+
+            const recentSection = document.getElementById("recentSection");
+            const favoriteSection = document.getElementById("favoriteSection");
+            recentSection.classList.remove("hidden");
+            favoriteSection.classList.remove("hidden");
+
+            document.getElementById("recentCount").textContent =
+                `${recentVisible.length} ${recentVisible.length === 1 ? "game" : "games"}`;
+
+            document.getElementById("favoriteCount").textContent =
+                `${favoritesVisible.length} ${favoritesVisible.length === 1 ? "game" : "games"}`;
+
+            const recentContainer =
+                document.getElementById("recentGames");
+
+            const favoriteContainer =
+                document.getElementById("favoriteGames");
+
+            renderRow(recentContainer, recentVisible);
+            renderRow(favoriteContainer, favoritesVisible);
+
+            if (recentVisible.length === 0) {
+                recentContainer.innerHTML =
+                    '<div class="empty-message">No recently played games</div>';
+            }
+
+            if (favoritesVisible.length === 0) {
+                favoriteContainer.innerHTML =
+                    '<div class="empty-message">No favorite games</div>';
+            }
+
+            document.getElementById("gameCount").textContent =
+                `${allGames.length} ${allGames.length === 1 ? "game" : "games"}`;
+        }
+
+        function collectGames() {
+            const buttons = document.querySelectorAll(
+                "#sections-container input[type='button']"
+            );
+
+            const oldGames = games;
+            games = new Map();
+
+            buttons.forEach(button => {
+                const name = cleanName(button.value);
+
+                if (!name) {
+                    return;
+                }
+
+                games.set(name, {
+                    button,
+                    originalName: button.value
+                });
+            });
+
+            const changed =
+                games.size !== oldGames.size ||
+                [...games.keys()].some(name => !oldGames.has(name)) ||
+                [...oldGames.keys()].some(name => !games.has(name));
+
+            if (changed) {
+                renderAll();
+            }
+        }
+
+        const observer = new MutationObserver(() => {
+            collectGames();
+        });
+
+        observer.observe(
+            document.getElementById("sections-container"),
+            {
+                childList: true,
+                subtree: true
+            }
+        );
+
+        document.getElementById("searchInput").addEventListener("input", event => {
+            searchText = event.target.value.trim();
+            renderAll();
+        });
+
+        setInterval(collectGames, 500);
+
+        setTimeout(() => {
+            collectGames();
+        }, 1000);
+    </script>
+
+</body>
+</html>
